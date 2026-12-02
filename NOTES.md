@@ -14,7 +14,7 @@ QR code: .runtime/MatchMaker-QR.png (local only).
 ## AI and privacy
 The AI key comes only from server-side getKey() in helper/get-key.mjs. MindDo settings KEYGEN_URL and KEYGEN_TOKEN are read from ignored .env; never put them in the phone app. Keys are cached until expiry, with at most one renewal for an invalid key. The local pairing token is separate and ignored by Git.
 helper/ask-ai.mjs reads this model and the AI instructions in BRIEF.md on every request. It sends only saved clothing names, types, colors and selected style when Make an outfit for me is pressed. No photos leave the device. Thinking… disables the button while waiting. MindDo messages are shown safely; other failures give connection guidance.
-The app accepts only owned clothing IDs, never arbitrary AI answers. Outfit pictures and clothing names appear on a labeled 2D mannequin layout. This is not realistic try-on or a guarantee of taste, fit or safety. No open-ended chat in V1. Mannequin is the default to satisfy the safety plan; personal photos are deferred.
+The app accepts only owned clothing IDs, never arbitrary AI answers. Outfit pictures and clothing names appear on a labeled 2D mannequin layout. This is not realistic try-on or a guarantee of taste, fit or safety. No open-ended chat in V1. Mannequin is the default to satisfy the safety plan; an optional device-only personal photo is now available (see December 2 update).
 Wardrobe data and pictures save on the phone. Clearing app data or uninstalling can remove them; this is not a cloud backup.
 
 ## Done and checks
@@ -24,7 +24,7 @@ Existing SDK 58 blank-template project reused, not replaced. November 21: expo i
 Scan the QR code with Expo Go SDK 58, add a top and bottom, and press Make an outfit for me. Test closing/reopening the app. The competition dates and research statement in BRIEF.md are user-supplied and not independently verified.
 
 ## Maybe Later
-- The user can choose a mannequin instead of using their own photo.
+- Completed December 2: choose a mannequin or an optional device-only personal photo.
 - The user can note where each piece of clothing is stored.
 - The user can tell the AI the weather or event to match the outfit.
 - The user can mark an outfit as worn so the AI suggests forgotten clothes.
@@ -62,3 +62,9 @@ Project folder: /Users/sophiama/Documents/ChatGPT/SI Competition/matchmaker.
 SDK remains 58. Clothing cards now have Edit and Delete; deletion asks for confirmation and removes the item from the current outfit too. Adding/editing uses automatic local background cleanup with one original-background toggle, bold category buttons, and always-visible Save/Cancel buttons. Manual cropping is available only in the mannequin adjustment screen.
 Adjust outfit / crop opens a compact screen with a fixed mannequin and all selected pieces together. Each piece has sliders in this order: Left / right, Down / up, Size. Optional edge-crop sliders are below those controls. Changes save automatically. New/edited photos retain their aspect ratio for better starting placement; this preview does not predict real clothing fit. Busy AI requests disable editing to prevent conflicting changes.
 Verification: 15 automated tests and TypeScript passed; web, iOS and Android exports passed. Browser checks confirmed editing and slider persistence after refresh, the delete confirmation/cancel flow, and a real AI outfit request. Actual deletion was code-reviewed; user clothing was not deleted during testing. Physical-phone gestures still need a device check. Background cleanup works best on plain backgrounds and is not AI garment segmentation.
+
+## Mannequin choice — December 2, 2026
+Added Preview on: Mannequin / My photo. Mannequin remains the default for new and existing wardrobes. My photo opens the system photo picker only when requested; cancelling leaves the preview unchanged. Users can switch back to the mannequin, change their photo, or remove the app’s saved personal photo. Removing it returns to mannequin and leaves the original photo library untouched.
+The choice and optional photo persist in existing device-local wardrobe storage. Both outfit and adjustment previews use the selection. Photos are never included in AI requests; saved clothing, style, and matching behavior stay intact. This is a simple 2D overlay, not realistic virtual try-on. SDK stays 58 and no dependencies were added.
+Fixed an existing slider lint issue by updating the callback ref after rendering and retaining the gesture responder in state; documented the lint false positive for deferred gesture callbacks.
+Checks: all 15 existing API/privacy/crop/migration tests passed; TypeScript, Expo lint, and web/iOS/Android exports passed. Photo picker, refresh persistence, removal, and slider gestures still need a hands-on device check. Hosted Sites deployment was not changed; use the existing sync/publish workflow when ready to update that separate site.
