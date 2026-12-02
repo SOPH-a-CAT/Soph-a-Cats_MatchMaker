@@ -15,43 +15,38 @@ export function sampleColor(raw,pixels,width,height,x,y){
  if(pixels[i+3]<128)return null;
  return '#'+Array.from(raw.slice(i,i+3),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
 }
-function editor(source,trim,brush,sample){
- const $=selector=>/** @type {HTMLInputElement} */(document.querySelector(selector));
- const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),status=$('#status');
- const original=document.createElement('canvas'),work=document.createElement('canvas');let raw,pixels,box,mode='erase',history=[];
- const sliders=/** @type {HTMLInputElement[]} */([...document.querySelectorAll('[data-edge]')]);
- function tell(uri,type='cutout'){const value=JSON.stringify({type,uri});const bridge=/** @type {Window & {ReactNativeWebView?:{postMessage:(s:string)=>void}}} */(window).ReactNativeWebView;if(bridge)bridge.postMessage(value);else parent.postMessage(value,'*');}
- function snapshot(){history.push(new Uint8ClampedArray(pixels));if(history.length>8)history.shift();$('#undo').disabled=false;}
- function bounds(){let l=original.width,t=original.height,r=-1,b=-1;for(let y=0;y<original.height;y++)for(let x=0;x<original.width;x++)if(pixels[(y*original.width+x)*4+3]>10){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}return r<0?[0,0,original.width,original.height]:[Math.max(0,l-3),Math.max(0,t-3),Math.min(original.width,r+4)-Math.max(0,l-3),Math.min(original.height,b+4)-Math.max(0,t-3)];}
- function draw(publish=true){
-  work.getContext('2d').putImageData(new ImageData(pixels,original.width,original.height),0,0);
-  const base=[0,0,original.width,original.height],edges=sliders.map(e=>Number(e.value)/100);
-  box=[base[0]+base[2]*edges[0],base[1]+base[3]*edges[1],Math.max(1,base[2]*(1-edges[0]-edges[2])),Math.max(1,base[3]*(1-edges[1]-edges[3]))];
-  canvas.width=Math.round(box[2]);canvas.height=Math.round(box[3]);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(work,box[0],box[1],box[2],box[3],0,0,canvas.width,canvas.height);
-  if(publish){const b=bounds(),x=Math.max(box[0],b[0]),y=Math.max(box[1],b[1]),w=Math.max(1,Math.min(box[0]+box[2],b[0]+b[2])-x),h=Math.max(1,Math.min(box[1]+box[3],b[1]+b[3])-y);const output=document.createElement('canvas');output.width=Math.round(w);output.height=Math.round(h);output.getContext('2d').drawImage(work,x,y,w,h,0,0,output.width,output.height);tell(output.toDataURL('image/png'));}
+// Always recompute from the original, so lowering the slider restores removed fabric.
+export function removalPixels(raw,width,height,strength){
+ return strength===0?{pixels:new Uint8ClampedArray(raw),box:[0,0,width,height],warning:false}:trimBackground(raw,width,height,strength);
+}
+function editor(source,trim,sample,initialStrength){
+ const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+ const status=document.querySelector('#status'),strength=/** @type {HTMLInputElement} */(document.querySelector('#strength')),amount=document.querySelector('#amount');
+ const original=document.createElement('canvas');let raw,pixels;
+ function tell(type,uri){const value=JSON.stringify({type,uri,strength:Number(strength.value)});const bridge=/** @type {Window & {ReactNativeWebView?:{postMessage:(s:string)=>void}}} */(window).ReactNativeWebView;if(bridge)bridge.postMessage(value);else parent.postMessage(value,'*');}
+ function draw(){
+  if(!raw)return;
+  const level=Number(strength.value),result=level===0?{pixels:new Uint8ClampedArray(raw),box:[0,0,canvas.width,canvas.height],warning:false}:trim(raw,canvas.width,canvas.height,level);
+  pixels=result.pixels;ctx.putImageData(new ImageData(pixels,canvas.width,canvas.height),0,0);
+  amount.textContent=level===0?'Off':String(level);
+  status.textContent=result.warning?'Background is too similar; original kept. Try a contrasting surface.':level===0?'Original photo. Slide right to remove background.':'Check the edges. Slide left if clothing disappears.';
+  const [x,y,w,h]=result.box,output=document.createElement('canvas');output.width=w;output.height=h;output.getContext('2d').drawImage(canvas,x,y,w,h,0,0,w,h);
+  tell('cutout',output.toDataURL('image/png'));
  }
- function auto(){if(!raw)return;snapshot();const result=trim(raw,original.width,original.height,Number($('#strength').value));pixels=result.pixels;sliders.forEach(e=>e.value='0');status.textContent=result.warning?'Background is too similar; original kept.':'Background removed automatically.';draw();}
- const img=new Image();img.onload=()=>{const scale=Math.min(1,900/Math.max(img.width,img.height));original.width=work.width=Math.round(img.width*scale);original.height=work.height=Math.round(img.height*scale);original.getContext('2d').drawImage(img,0,0,original.width,original.height);raw=original.getContext('2d').getImageData(0,0,original.width,original.height).data;pixels=new Uint8ClampedArray(raw);auto();/** @type {NodeListOf<HTMLInputElement>} */(document.querySelectorAll('button,input')).forEach(e=>e.disabled=false);};
- let removed=true;$('#clean-toggle').onclick=()=>{removed=!removed;if(removed)auto();else{pixels=new Uint8ClampedArray(raw);draw();status.textContent='Original background kept.';}$('#clean-toggle').textContent=removed?'Keep original background':'Remove background';};
+ strength.value=String(initialStrength);strength.oninput=draw;
+ const img=new Image();img.onload=()=>{const scale=Math.min(1,900/Math.max(img.width,img.height));canvas.width=original.width=Math.round(img.width*scale);canvas.height=original.height=Math.round(img.height*scale);original.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);raw=original.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;strength.disabled=false;draw();};
  img.onerror=()=>{status.textContent='Photo could not open. Close and choose another photo.';};img.src=source;
- $('#auto').onclick=auto;
- $('#reset').onclick=()=>{snapshot();pixels=new Uint8ClampedArray(raw);sliders.forEach(e=>e.value='0');status.textContent='Original restored.';draw();};
- $('#undo').onclick=()=>{if(history.length){pixels=history.pop();draw();}$('#undo').disabled=!history.length;};
- for(const button of /** @type {NodeListOf<HTMLButtonElement>} */(document.querySelectorAll('[data-tool]')))button.onclick=()=>{mode=button.dataset.tool;for(const b of /** @type {NodeListOf<HTMLButtonElement>} */(document.querySelectorAll('[data-tool]')))b.setAttribute('aria-pressed',String(b===button));status.textContent=mode==='erase'?'Brush over background to erase it.':'Brush over missing clothing to restore it.';};
- sliders.forEach(e=>e.oninput=()=>{draw();});
- function point(e){const r=canvas.getBoundingClientRect();return [box[0]+(e.clientX-r.left)*box[2]/r.width,box[1]+(e.clientY-r.top)*box[3]/r.height];}
  canvas.onpointerdown=e=>{
-  if(!pixels)return;
-  e.preventDefault();const [x,y]=point(e),color=sample(raw,pixels,original.width,original.height,x,y);
+  if(!pixels)return;e.preventDefault();const r=canvas.getBoundingClientRect();
+  const color=sample(raw,pixels,canvas.width,canvas.height,(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height);
   if(!color){status.textContent='Tap the clothing, not the transparent background.';return;}
-  tell(color,'color');status.textContent='Picked '+color+'. Tap another spot to change it.';
+  tell('color',color);status.textContent='Picked '+color+'. Tap another spot to change it.';
  };
-
 }
-export function cropEditorHtml(source){
+export function cropEditorHtml(source,initialStrength=30){
  if(!/^data:image\/(png|jpeg|jpg|webp);base64,/.test(source))return '<p>Choose a clothing photo to edit.</p>';
- return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><style>body{margin:0;font:14px system-ui;color:#203e38;background:#fff}button{min-height:42px;border:1px solid #8fbca9;border-radius:9px;padding:8px 12px;background:#e6f2ec;color:#203e38;font:inherit}button[aria-pressed=true]{background:#286b61;color:white}button:disabled{opacity:.5}button:focus-visible,input:focus-visible{outline:3px solid #286b61;outline-offset:2px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.stage{display:flex;align-items:center;justify-content:center;height:290px;background:repeating-conic-gradient(#d7e5de 0% 25%,#f5faf7 0% 50%) 0/16px 16px;border-radius:10px}canvas{max-width:100%;max-height:290px;width:auto;height:auto;touch-action:none;cursor:crosshair}label{display:block;margin:8px 0}input[type=range]{width:100%;accent-color:#286b61}p{line-height:1.4}summary{padding:12px 0;cursor:pointer;font-weight:600} .row,label,details{display:none}canvas{max-height:210px}.stage{height:210px}#status{font-size:12px;margin:6px 0}</style></head><body><p>Tap the main color on your clothing. Avoid shadows and bright reflections.</p><div class="stage"><canvas aria-label="Clothing cutout editor"></canvas></div><p id="status" role="status">Preparing photo…</p><button id="clean-toggle" disabled>Keep original background</button><div class="row"><button data-tool="erase" aria-pressed="true" disabled>Erase</button><button data-tool="restore" aria-pressed="false" disabled>Restore</button><button id="undo" disabled>Undo</button></div><label>Brush size<input id="brush" aria-label="Brush size" type="range" min="3" max="50" value="16" disabled></label><details><summary>Automatic removal and crop</summary><p>Best on plain backgrounds. Photos stay on this device.</p><label>Removal strength<input id="strength" type="range" min="5" max="80" value="30" disabled></label><div class="row"><button id="auto" disabled>Remove background</button><button id="reset" disabled>Restore original</button></div>${['Left','Top','Right','Bottom'].map(n=>`<label>${n} crop<input data-edge aria-label="${n} crop" type="range" min="0" max="45" value="0" disabled></label>`).join('')}</details><script>${runtime.replace('__CLOTHING_SOURCE__',JSON.stringify(source).replace(/</g,'\\u003c'))}</script></body></html>`;
+ const level=Number.isFinite(initialStrength)?Math.max(0,Math.min(80,initialStrength)):30;
+ return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><style>body{margin:0;font:16px system-ui;color:#203e38;background:#fff}p{line-height:1.4;margin:8px 0}.stage{display:flex;align-items:center;justify-content:center;height:220px;background:repeating-conic-gradient(#d7e5de 0% 25%,#f5faf7 0% 50%) 0/16px 16px;border-radius:10px}canvas{max-width:100%;max-height:220px;width:auto;height:auto;touch-action:none;cursor:crosshair}label{display:block;font-weight:700;margin-top:10px}input{width:100%;height:36px;accent-color:#286b61}input:focus-visible{outline:3px solid #286b61}#status,.hint{font-size:14px}.ends{display:flex;justify-content:space-between;font-size:14px}</style></head><body><p><strong>Color dropper</strong> — tap the main color on your clothing.</p><p class="hint">Avoid shadows and bright reflections.</p><div class="stage"><canvas aria-label="Clothing color dropper"></canvas></div><label for="strength">Background removal: <span id="amount">${level}</span></label><input id="strength" aria-label="Background removal" type="range" min="0" max="80" value="${level}" disabled><div class="ends"><span>Off / less</span><span>More</span></div><p id="status" role="status">Preparing photo…</p><script>${runtime.replace('__CLOTHING_SOURCE__',JSON.stringify(source).replace(/</g,'\\u003c')).replace('__INITIAL_STRENGTH__',String(level))}</script></body></html>`;
 }
-
 // Build-time serialization only: Hermes does not retain function source.
-export function editorRuntime(){return `(${editor.toString()})(__CLOTHING_SOURCE__,${trimBackground.toString()},${brushPixels.toString()},${sampleColor.toString()});`;}
+export function editorRuntime(){return `(${editor.toString()})(__CLOTHING_SOURCE__,${trimBackground.toString()},${sampleColor.toString()},__INITIAL_STRENGTH__);`;}
