@@ -82,3 +82,6 @@ Checks: 19 automated tests passed, including slider restoration, color sampling,
 
 ## Clearer adjustment controls — December 5, 2026
 Quiz Back and Close quiz now use lavender with dark purple text, distinct from mint answer options. Adjust outfit has a clearly named Crop clothing button; opening it puts edge-crop sliders before position/size controls. Live percentages appear beside each slider and in accessibility values: size relative to original size, crop relative to each image edge, position relative to the preview width/height. Existing placement values and saving behavior are preserved.
+
+## Name then photo color — December 5, 2026
+Add/edit clothing now starts with Type name, followed by a separate mint instruction bar: Tap clothing’s main color. Removed the typed-color fallback and its state; the photo dropper selects colors. Existing saved colors remain intact until a new color is picked. Photo tips, removal strength, category selection and saving are unchanged.
