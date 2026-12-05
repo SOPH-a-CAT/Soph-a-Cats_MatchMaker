@@ -85,3 +85,7 @@ Quiz Back and Close quiz now use lavender with dark purple text, distinct from m
 
 ## Name then photo color — December 5, 2026
 Add/edit clothing now starts with Type name, followed by a separate mint instruction bar: Tap clothing’s main color. Removed the typed-color fallback and its state; the photo dropper selects colors. Existing saved colors remain intact until a new color is picked. Photo tips, removal strength, category selection and saving are unchanged.
+
+## Clothing shape adjustment — December 5, 2026
+Crop clothing now includes Clothing width (50–150%, default 100%). It stretches only the clothing overlay horizontally, keeps its center and height, and works in both outfit previews. Values save with each piece; older items default to unchanged width. It does not reshape the mannequin or personal photo, predict fit, upload photos, or make AI requests.
+Optional email/cloud backup was assessed but deferred under the user’s “if easy / low usage” condition: the current Vercel app has no user authentication, private photo storage, or per-account wardrobe database. Existing local saving remains. Adding sync requires a separate secure service setup and explicit photo-upload choices; no sign-in placeholder was added.
