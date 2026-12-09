@@ -1,3 +1,5 @@
+import {checkContext,ContextError} from '../phone/outfit-context.mjs';
+export {ContextError};
 export function validateInput(body){
  if(!body||!Array.isArray(body.clothes)||body.clothes.length>100||body.clothes.length<2)throw Error('invalid wardrobe');
  const kinds=['Top','Bottom','Shoes','Accessory'];
@@ -7,8 +9,9 @@ export function validateInput(body){
  }).filter(c=>c.type==='Top'||c.type==='Bottom');
  if(new Set(clothes.map(c=>c.id)).size!==clothes.length||!clothes.some(c=>c.type==='Top')||!clothes.some(c=>c.type==='Bottom'))throw Error('need top and bottom');
  const styles=['Flexible','Tailored / Formal','Casual / Basics','Athletic / Activewear','Soft / Feminine','Edgy / Alternative','Boho / Eclectic','Smart Casual / Heritage','Utilitarian / Workwear','Tailored / Structured','Smart Casual / Preppy','Flowing / Relaxed'];
- const context=key=>{const value=body[key];if(value===undefined||value===null)return '';if(typeof value!=='string'||value.length>80)throw Error('invalid context');return value.trim();};
- return {clothes,style:styles.includes(body.style)?body.style:'Flexible',weather:context('weather'),event:context('event')};
+ const context=checkContext(body.weather??'',body.event??'');
+ if(context.weatherError||context.eventError)throw new ContextError(context.weatherError||context.eventError);
+ return {clothes,style:styles.includes(body.style)?body.style:'Flexible',weather:context.weather,event:context.event};
 }
 export function validateOutfit(result,clothes){
  if(!Array.isArray(result?.ids)||result.ids.length!==2||new Set(result.ids).size!==result.ids.length)throw Error('invalid outfit');

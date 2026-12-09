@@ -1,5 +1,5 @@
 import {askAI} from '../helper/ask-ai.mjs';
-import {validateInput,validateOutfit} from '../helper/validate.mjs';
+import {validateInput,validateOutfit,ContextError} from '../helper/validate.mjs';
 import {ServiceError,redact} from '../helper/get-key.mjs';
 let active=0;
 export default async function handler(req,res){
@@ -16,6 +16,6 @@ export default async function handler(req,res){
   if(Buffer.byteLength(JSON.stringify(body))>32768)throw Error('Request too large');
   const {clothes,style,weather,event}=validateInput(body);
   send(200,validateOutfit(await askAI(clothes,style,weather,event),clothes));
- }catch(error){console.error(redact(error instanceof ServiceError?error.fix:'Check the saved clothing details and server configuration.'));send(400,{error:error instanceof ServiceError?error.message:'Could not make an outfit. Please check your saved clothes and try again.'});}
+ }catch(error){console.error(redact(error instanceof ServiceError?error.fix:'Check the saved clothing details and server configuration.'));send(400,{error:error instanceof ServiceError||error instanceof ContextError?error.message:'Could not make an outfit. Please check your saved clothes and try again.'});}
  finally{active--;}
 }
