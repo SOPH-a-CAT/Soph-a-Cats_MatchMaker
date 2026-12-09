@@ -14,8 +14,8 @@ export default async function handler(req,res){
   if(body===undefined){let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>32768)throw Error('Request too large');}body=JSON.parse(raw);}
   if(typeof body==='string')body=JSON.parse(body);
   if(Buffer.byteLength(JSON.stringify(body))>32768)throw Error('Request too large');
-  const {clothes,style}=validateInput(body);
-  send(200,validateOutfit(await askAI(clothes,style),clothes));
+  const {clothes,style,weather,event}=validateInput(body);
+  send(200,validateOutfit(await askAI(clothes,style,weather,event),clothes));
  }catch(error){console.error(redact(error instanceof ServiceError?error.fix:'Check the saved clothing details and server configuration.'));send(400,{error:error instanceof ServiceError?error.message:'Could not make an outfit. Please check your saved clothes and try again.'});}
  finally{active--;}
 }

@@ -92,3 +92,7 @@ Optional email/cloud backup was assessed but deferred under the user’s “if e
 
 ## Shape controls directly on adjustment screen — December 5, 2026
 Removed the Crop clothing toggle. Crop, width, position and size controls are now directly available for every selected piece in the adjustment screen. Added Shape to mannequin for tops and bottoms: 0% keeps the original outline; increasing it progressively tapers the clothing toward the waist/hem (tops) or lower legs (bottoms). This is an approximate visual adjustment, not body measurement or real-fit prediction. It changes only clothing, preserves original photos, saves per piece, and makes no AI/network requests. Existing width adjustments remain supported.
+
+## Color beside prompt, weather/event, tops and bottoms — December 9, 2026
+Selected color and swatch now appear beside Tap clothing’s main color. Optional Weather and Event fields (80 characters each) persist locally and are sent only on Match my clothes through both API and LAN helper. AI instructions treat them as untrusted context and explicitly do not claim live weather knowledge. No automatic lookup, location permission or extra AI request was added.
+Only tops and bottoms appear in entry, filters, wardrobe count and previews. Existing shoes/accessories remain stored but hidden; server validation filters old clients’ extra categories and accepts exactly one owned top plus one owned bottom. Photos remain excluded from AI requests.
