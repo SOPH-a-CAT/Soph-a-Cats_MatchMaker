@@ -119,3 +119,6 @@ Weather now says optional and has a No weather button that clears the saved temp
 
 ## Mannequin-only preview — December 12, 2026
 Removed Preview on choices, My photo controls and personal-photo explanatory text. Main and adjustment previews always render the mannequin, including for older wardrobes that selected a personal photo. Existing locally stored data is retained; no photos are uploaded or deleted. The preview starts directly with Your outfit, and adjustment guidance refers only to the mannequin. Lint, TypeScript, all 28 tests and web/iOS/Android exports passed. Browser control was unavailable in this session, so this change was not visually checked in the live preview.
+
+## Distinct section colors — December 12, 2026
+Weather/occasion uses pastel blue, outfit mint, style plus quiz lavender, and the entire closet area peach. Each section has a matching border and readable dark text; existing selected-state controls retain their clear contrast. Lint, TypeScript and web export passed. Browser check confirmed section grouping and style expansion with an isolated test wardrobe.
