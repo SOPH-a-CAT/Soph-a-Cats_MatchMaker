@@ -113,3 +113,6 @@ Checks: 28 tests passed, including torso vs sleeve width, off-center margins, sh
 
 ## Explicitly optional occasion — December 12, 2026
 Occasion now says optional in its placeholder and explains that leaving it blank matches for any day. No occasion clears a saved value and its validation error, making it easy to skip an unrecognized occasion. Existing client/server blank-occasion support remains. Lint, TypeScript, 11 relevant context/API tests and web export passed.
+
+## Explicitly optional weather — December 12, 2026
+Weather now says optional and has a No weather button that clears the saved temperature and its validation error. Users can skip weather and occasion independently or both together. Lint, TypeScript, 11 relevant context/API tests and web export passed.
