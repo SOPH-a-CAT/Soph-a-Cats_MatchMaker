@@ -1,3 +1,4 @@
+import {measureGarment} from './auto-fit.mjs';
 import runtime from './crop-runtime.generated.js';
 import {trimBackground} from './crop-pixels.mjs';
 export function brushPixels(pixels,original,width,height,cx,cy,radius,restore){
@@ -25,11 +26,11 @@ export function photoDifference(a,b){
  if(Math.abs(Math.log(a.ratio/b.ratio))>.25)return Infinity;
  return a.rgb.reduce((sum,value,i)=>sum+Math.abs(value-b.rgb[i]),0)/768;
 }
-function editor(source,trim,sample,initialStrength,candidates,difference){
+function editor(source,trim,sample,initialStrength,candidates,difference,measure){
  const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
  const status=document.querySelector('#status'),strength=/** @type {HTMLInputElement} */(document.querySelector('#strength')),amount=document.querySelector('#amount');
  const original=document.createElement('canvas');let raw,pixels;
- function tell(type,uri){const value=JSON.stringify({type,uri,strength:Number(strength.value)});const bridge=/** @type {Window & {ReactNativeWebView?:{postMessage:(s:string)=>void}}} */(window).ReactNativeWebView;if(bridge)bridge.postMessage(value);else parent.postMessage(value,'*');}
+ function tell(type,uri,alignment){const value=JSON.stringify({type,uri,alignment,strength:Number(strength.value)});const bridge=/** @type {Window & {ReactNativeWebView?:{postMessage:(s:string)=>void}}} */(window).ReactNativeWebView;if(bridge)bridge.postMessage(value);else parent.postMessage(value,'*');}
  function fingerprint(image){
   const c=document.createElement('canvas'),scale=Math.min(1,400/Math.max(image.width,image.height));
   c.width=Math.round(image.width*scale);c.height=Math.round(image.height*scale);
@@ -61,7 +62,7 @@ function editor(source,trim,sample,initialStrength,candidates,difference){
   amount.textContent=level===0?'Off':String(level);
   status.textContent=result.warning?'Background is too similar; original kept. Try a contrasting surface.':level===0?'Original photo. Slide right to remove background.':'Check the edges. Slide left if clothing disappears.';
   const [x,y,w,h]=result.box,output=document.createElement('canvas');output.width=w;output.height=h;output.getContext('2d').drawImage(canvas,x,y,w,h,0,0,w,h);
-  tell('cutout',output.toDataURL('image/png'));
+  tell('cutout',output.toDataURL('image/png'),result.warning||level===0?null:measure(output.getContext('2d').getImageData(0,0,w,h).data,w,h));
  }
  strength.value=String(initialStrength);strength.oninput=draw;
  const img=new Image();img.onload=()=>{const scale=Math.min(1,900/Math.max(img.width,img.height));canvas.width=original.width=Math.round(img.width*scale);canvas.height=original.height=Math.round(img.height*scale);original.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);raw=original.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;strength.disabled=false;draw();checkDuplicates(img);};
@@ -80,4 +81,4 @@ export function cropEditorHtml(source,initialStrength=30,candidates=[]){
  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><style>body{margin:0;font:16px system-ui;color:#203e38;background:#fff}p{line-height:1.4;margin:8px 0}.stage{display:flex;align-items:center;justify-content:center;height:220px;background:repeating-conic-gradient(#d7e5de 0% 25%,#f5faf7 0% 50%) 0/16px 16px;border-radius:10px}canvas{max-width:100%;max-height:220px;width:auto;height:auto;touch-action:none;cursor:crosshair}label{display:block;font-weight:700;margin-top:10px}input{width:100%;height:36px;accent-color:#286b61}input:focus-visible{outline:3px solid #286b61}#status,.hint{font-size:14px}.ends{display:flex;justify-content:space-between;font-size:14px}</style></head><body><p><strong>Color dropper</strong> — tap the main color on your clothing.</p><p class="hint">Avoid shadows and bright reflections.</p><div class="stage"><canvas aria-label="Clothing color dropper"></canvas></div><label for="strength">Background removal: <span id="amount">${level}</span></label><input id="strength" aria-label="Background removal" type="range" min="0" max="80" value="${level}" disabled><div class="ends"><span>Off / less</span><span>More</span></div><p id="status" role="status">Preparing photo…</p><script>${runtime.replace('__CLOTHING_SOURCE__',JSON.stringify(source).replace(/</g,'\\u003c')).replace('__INITIAL_STRENGTH__',String(level)).replace('__CANDIDATES__',()=>JSON.stringify(safeCandidates).replace(/</g,'\\u003c'))}</script></body></html>`;
 }
 // Build-time serialization only: Hermes does not retain function source.
-export function editorRuntime(){return `(${editor.toString()})(__CLOTHING_SOURCE__,${trimBackground.toString()},${sampleColor.toString()},__INITIAL_STRENGTH__,__CANDIDATES__,${photoDifference.toString()});`;}
+export function editorRuntime(){return `(${editor.toString()})(__CLOTHING_SOURCE__,${trimBackground.toString()},${sampleColor.toString()},__INITIAL_STRENGTH__,__CANDIDATES__,${photoDifference.toString()},${measureGarment.toString()});`;}
