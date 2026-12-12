@@ -116,3 +116,6 @@ Occasion now says optional in its placeholder and explains that leaving it blank
 
 ## Explicitly optional weather — December 12, 2026
 Weather now says optional and has a No weather button that clears the saved temperature and its validation error. Users can skip weather and occasion independently or both together. Lint, TypeScript, 11 relevant context/API tests and web export passed.
+
+## Mannequin-only preview — December 12, 2026
+Removed Preview on choices, My photo controls and personal-photo explanatory text. Main and adjustment previews always render the mannequin, including for older wardrobes that selected a personal photo. Existing locally stored data is retained; no photos are uploaded or deleted. The preview starts directly with Your outfit, and adjustment guidance refers only to the mannequin. Lint, TypeScript, all 28 tests and web/iOS/Android exports passed. Browser control was unavailable in this session, so this change was not visually checked in the live preview.
