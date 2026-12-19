@@ -11,7 +11,8 @@ export function validateInput(body){
  const styles=['Flexible','Tailored / Formal','Casual / Basics','Athletic / Activewear','Soft / Feminine','Edgy / Alternative','Boho / Eclectic','Smart Casual / Heritage','Utilitarian / Workwear','Tailored / Structured','Smart Casual / Preppy','Flowing / Relaxed'];
  const context=checkContext(body.weather??'',body.event??'');
  if(context.weatherError||context.eventError)throw new ContextError(context.weatherError||context.eventError);
- return {clothes,style:styles.includes(body.style)?body.style:'Flexible',weather:context.weather,event:context.event};
+ const history=(Array.isArray(body.history)?body.history:[]).slice(0,10).filter(ids=>Array.isArray(ids)&&ids.length===2&&ids.every(id=>typeof id==='string')&&new Set(ids).size===2&&ids.some(id=>clothes.some(c=>c.id===id&&c.type==='Top'))&&ids.some(id=>clothes.some(c=>c.id===id&&c.type==='Bottom'))).map(ids=>[...ids]);
+ return {clothes,...(history.length?{history}:{}),style:styles.includes(body.style)?body.style:'Flexible',weather:context.weather,event:context.event};
 }
 export function validateOutfit(result,clothes){
  if(!Array.isArray(result?.ids)||result.ids.length!==2||new Set(result.ids).size!==result.ids.length)throw Error('invalid outfit');

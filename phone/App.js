@@ -18,7 +18,7 @@ function showAlert(title,message){if(Platform.OS==='web')window.alert(title+'\n'
 const KEY='matchmaker-v1';
 const stylesList=['Flexible','Tailored / Formal','Casual / Basics','Athletic / Activewear','Soft / Feminine','Edgy / Alternative','Boho / Eclectic','Smart Casual / Heritage','Utilitarian / Workwear','Tailored / Structured','Smart Casual / Preppy','Flowing / Relaxed'];
 /** @typedef {{id:string,name:string,color:string,type:string,uri:string,originalUri?:string,removalStrength?:number,px?:number,py?:number,zoom?:number,widthScale?:number,shape?:number,autoFit?:{width:number,height:number,left:number,top:number},ratio?:number,cropLeft?:number,cropTop?:number,cropRight?:number,cropBottom?:number}} Clothing */
-/** @type {{clothes:Clothing[],outfit:string[],style:string,weather?:string,event?:string,preview?:string,personalPhoto?:string}} */
+/** @type {{clothes:Clothing[],outfit:string[],history?:string[][],style:string,weather?:string,event?:string,preview?:string,personalPhoto?:string}} */
 const empty={clothes:[],outfit:[],style:'Flexible'};
 export default function App(){return <Frame><Wardrobe/></Frame>;}
 function Wardrobe(){
@@ -63,10 +63,10 @@ function Wardrobe(){
   if(!data.clothes.some(c=>c.type==='Top')||!data.clothes.some(c=>c.type==='Bottom')){setError('Photograph at least one top and one bottom first.');return;}
   requesting.current=true;setBusy(true);setError('');setJump(n=>n+1);
   try{
-   const response=await fetch(outfitUrl,{method:'POST',headers:requestHeaders,body:JSON.stringify({clothes:data.clothes.filter(isActivePiece).map(({id,name,color,type})=>({id,name,color,type})),style:data.style,weather:context.weather,event:context.event}),signal:AbortSignal.timeout(55000)});
+   const response=await fetch(outfitUrl,{method:'POST',headers:requestHeaders,body:JSON.stringify({clothes:data.clothes.filter(isActivePiece).map(({id,name,color,type})=>({id,name,color,type})),history:[data.outfit,...(data.history||[])].filter(ids=>ids.length===2).slice(0,10),style:data.style,weather:context.weather,event:context.event}),signal:AbortSignal.timeout(55000)});
    const answer=await response.json();if(!response.ok){setError(typeof answer.error==='string'?answer.error:'Could not make an outfit. Check the helper and Wi-Fi.');return;}
    if(!Array.isArray(answer.ids)||answer.ids.length!==2||answer.ids.some(id=>!data.clothes.some(c=>isActivePiece(c)&&c.id===id)))throw Error();
-   setData(d=>({...d,outfit:answer.ids}));setJump(n=>n+1);
+   setData(d=>({...d,outfit:answer.ids,history:[answer.ids,...(d.history||[])].slice(0,10)}));setJump(n=>n+1);
   }catch{setError('Please check your Wi-Fi and that the helper is running, then try again.');}finally{requesting.current=false;setBusy(false);}
  }
  function edit(c){setDuplicateCheck({ids:[],failed:false,checking:true});cropped.current=null;alignment.current=null;removal.current=c.originalUri?(c.removalStrength??30):0;setDraft({...c,removalStrength:removal.current});}

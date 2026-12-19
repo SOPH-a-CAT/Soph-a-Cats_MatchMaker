@@ -122,3 +122,7 @@ Removed Preview on choices, My photo controls and personal-photo explanatory tex
 
 ## Distinct section colors — December 12, 2026
 Weather/occasion uses pastel blue, outfit mint, style plus quiz lavender, and the entire closet area peach. Each section has a matching border and readable dark text; existing selected-state controls retain their clear contrast. Lint, TypeScript and web export passed. Browser check confirmed section grouping and style expansion with an isolated test wardrobe.
+
+## Consecutive outfit variety — December 18, 2026
+Matching sends up to ten recent outfit ID pairs (no photos), including the current pairing. Validated owned top/bottom pairs form a shortlist that excludes the immediately previous pairing and favors less-used pieces and combinations. AI chooses for color/style/context within that shortlist; if it returns an owned but excluded pair, the server uses the best-ranked alternative without an extra AI call. A wardrobe with no alternative gets a clear add-another-piece message. History saves locally after successful suggestions and remains bounded; failed requests do not change it. Both Vercel and LAN helper enforce the rule. The separate Sites worker was not updated.
+Checks: 31 tests passed; API tests additionally verified a repeated AI answer is replaced and a single possible outfit makes no extra AI call. Lint, TypeScript and web/iOS/Android exports passed. Existing section-color deployment was confirmed successful.
